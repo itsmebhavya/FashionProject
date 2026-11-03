@@ -1,70 +1,111 @@
-# 🛍️ FashionProject — Full-Stack E-Commerce Web Application
 
-A full-stack fashion e-commerce web application built with **Java Servlets, JSP, JDBC and MySQL**, following the **MVC architecture** and deployed on **Apache Tomcat**. Customers can browse and buy products, and admins can manage the catalog and orders from a dedicated dashboard.
+# 🛍️ FashionProject – Full-Stack E-Commerce Web Application
 
-**🎥 Demo Video:** [Watch here](ADD_YOUR_YOUTUBE_OR_DRIVE_LINK)
+A full-stack fashion e-commerce web application developed using **Java, JSP, Servlets, JDBC, and MySQL**, following the **MVC architecture** and deployed on **Apache Tomcat**.
+
+The application provides a complete online shopping experience where customers can browse products, manage shopping carts, place orders, and track deliveries. It also includes a dedicated admin dashboard to manage products, customers, registered users, and orders.
 
 ---
 
-## 📸 Screenshots
+## 📸 Project Screenshots
 
-| Login | Home | Product Catalog |
-| :---: | :---: | :---: |
-| ![Login](screenshots/01-login-page.png) | ![Home](screenshots/02-home-hero.png) | ![Catalog](screenshots/03-product-catalog.png) |
+### 🛍️ Customer Interface
+
+| Login Page | Home Page | Product Catalog |
+|:---:|:---:|:---:|
+| ![Login](./01-login-page.png) | ![Home](./02-home-hero.png) | ![Catalog](./03-product-catalog.png) |
 
 | Categories | Product Details | Shopping Bag |
-| :---: | :---: | :---: |
-| ![Categories](screenshots/09-shop-by-categories.png) | ![Details](screenshots/10-product-details.png) | ![Bag](screenshots/05-shopping-bag.png) |
+|:---:|:---:|:---:|
+| ![Categories](./09-shop-by-categories.png) | ![Product Details](./10-product-details.png) | ![Shopping Bag](./05-shopping-bag.png) |
+
+### 📦 Orders and Notifications
 
 | Order Confirmation | Order History | Email Notification |
-| :---: | :---: | :---: |
-| ![Confirmation](screenshots/06-order-confirmation.png) | ![History](screenshots/04-order-history.png) | ![Email](screenshots/07-email-notification.png) |
+|:---:|:---:|:---:|
+| ![Confirmation](./06-order-confirmation.png) | ![Order History](./04-order-history.png) | ![Email](./07-email-notification.png) |
 
-| Admin Dashboard |
-| :---: |
-| ![Admin](screenshots/08-admin-dashboard.png) |
+### 🛡️ Admin Dashboard
+
+![Admin Dashboard](./08-admin-dashboard.png)
 
 ---
 
 ## ✨ Key Features
 
 ### 🛍️ Customer Side
-- **Registration and Login:** Session-based authentication for registered users.
-- **Product Catalog:** Browse products with search, category filters and price range filters.
-- **Shopping Cart and Wishlist:** Add or remove items, choose size, change quantity and see live subtotals.
-- **Checkout:** Place orders with multiple payment options (COD, UPI, Credit Card).
-- **Email Notifications:** Order confirmation email sent through the JavaMail API after checkout.
-- **Order History:** View past orders and their status (`PROCESSING`, `SHIPPED`, `DELIVERED`).
+
+- **Registration and Login:** Session-based authentication for registered customers.
+- **Product Catalog:** Browse products with search, category filters, and price range filters.
+- **Shopping Cart:** Add or remove products, select sizes, update quantities, and calculate subtotals.
+- **Checkout:** Place orders with available payment options, including Cash on Delivery (COD) and online payment selections.
+- **Order Confirmation:** Display order details and confirmation after successful checkout.
+- **Order History:** View previous orders and track delivery status.
+- **Email Notifications:** Send order confirmation emails using the JavaMail API.
+- **SMS Notifications:** Send order updates and delivery notifications using Twilio SMS.
 
 ### 🛡️ Admin Side
-- **Dashboard Statistics:** Total revenue, total orders, active listings and orders waiting to be fulfilled.
-- **Product Management:** Add, view, edit and delete products and update stock.
-- **Order Management:** View all orders and update their delivery status.
-- **Role-Based Access:** Separate `ADMIN` and customer roles, so admin pages are available only to admins.
+
+- **Admin Dashboard:** Display total revenue, total orders, active products, and pending orders.
+- **Product Management:** Add, view, edit, and delete products and manage stock.
+- **Customer Management:** View and manage customer information.
+- **Order Management:** View customer orders and update delivery statuses.
+- **User Management:** View registered users.
+- **Role-Based Access Control:** Maintain separate ADMIN and CUSTOMER roles with restricted admin access.
 
 ---
 
-## 🏗️ Architecture (MVC)
+## 🏗️ System Architecture – MVC
 
-| Layer | Responsibility | Implemented with |
-| :--- | :--- | :--- |
-| **Model** | Data classes and database access | Java classes + DAO classes (JDBC) |
-| **View** | User interface | JSP, HTML5, CSS3, JavaScript |
-| **Controller** | Handles requests and responses | Java Servlets |
+This project follows the Model-View-Controller (MVC) architecture to separate application logic, presentation, and request handling.
 
-**Request flow:** Browser → Servlet (Controller) → DAO (JDBC) → MySQL → Servlet → JSP (View) → Browser
+| Layer | Responsibility | Technologies |
+|:---|:---|:---|
+| Model | Handles application data and database operations | Java, JDBC, DAO |
+| View | Displays the user interface | JSP, HTML5, CSS3, JavaScript |
+| Controller | Handles HTTP requests and application flow | Java Servlets |
+
+### Request Flow
+
+```text
+        User / Browser
+               |
+               v
+          JSP (View)
+               |
+               v
+     Servlet (Controller)
+               |
+               v
+          DAO Classes
+               |
+               v
+       JDBC Connection
+               |
+               v
+        MySQL Database
+               |
+               v
+       Response to Browser
+```
 
 ---
 
-## 🛠️ Tech Stack
+## 🛠️ Technology Stack
 
-| Layer | Technologies / Tools |
-| :--- | :--- |
-| **Backend** | Java, Servlets, JSP, JDBC, JavaMail API |
-| **Frontend** | HTML5, CSS3, JavaScript |
-| **Database** | MySQL, MySQL Workbench |
-| **Server and Build** | Apache Tomcat, Apache Maven |
-| **IDE and Tools** | Eclipse IDE, Git, GitHub |
+| Category | Technologies |
+|:---|:---|
+| Programming Language | Java |
+| Backend | Java Servlets, JSP, JDBC |
+| Frontend | HTML5, CSS3, JavaScript |
+| Database | MySQL, MySQL Workbench |
+| Architecture | MVC, DAO |
+| Email Integration | JavaMail API |
+| SMS Integration | Twilio |
+| Server | Apache Tomcat |
+| Build Tool | Apache Maven |
+| IDE | Eclipse IDE |
+| Version Control | Git, GitHub |
 
 ---
 
@@ -72,14 +113,41 @@ A full-stack fashion e-commerce web application built with **Java Servlets, JSP,
 
 ```text
 FashionProject/
+│
+├── .settings/
+│
 ├── src/
 │   └── main/
-│       ├── java/            # Servlets (controllers), models, DAO classes, utilities
-│       └── webapp/          # JSP pages, CSS, JavaScript and images
-├── database/
-│   └── schema.sql           # Database tables and sample data
-├── screenshots/             # Images used in this README
-├── pom.xml                  # Maven dependencies and build configuration
+│       ├── java/
+│       │   └── com/fashionproject/
+│       │       ├── controller/
+│       │       ├── model/
+│       │       ├── dao/
+│       │       └── util/
+│       │
+│       └── webapp/
+│           ├── WEB-INF/
+│           ├── css/
+│           ├── js/
+│           ├── images/
+│           └── JSP Pages
+│
+├── target/
+│
+├── 01-login-page.png
+├── 02-home-hero.png
+├── 03-product-catalog.png
+├── 04-order-history.png
+├── 05-shopping-bag.png
+├── 06-order-confirmation.png
+├── 07-email-notification.png
+├── 08-admin-dashboard.png
+├── 09-shop-by-categories.png
+├── 10-product-details.png
+│
+├── .classpath
+├── .project
+├── pom.xml
 └── README.md
 ```
 
@@ -88,45 +156,84 @@ FashionProject/
 ## 🚀 How to Run This Project
 
 ### Prerequisites
+
 - JDK 11 or higher
 - Apache Tomcat 9
-- MySQL Server and MySQL Workbench
-- Eclipse IDE for Enterprise Java Developers (or any IDE with Maven and Tomcat support)
+- MySQL Server
+- MySQL Workbench
+- Eclipse IDE for Enterprise Java Developers
+- Git
 
-### Steps
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/itsmebhavya/FashionProject.git
-   ```
-2. **Create the database**
-   - Open MySQL Workbench and run `database/schema.sql`.
-3. **Configure the database connection**
-   - Open the DB connection class and set your MySQL URL, username and password.
-4. **Configure email**
-   - Add your sender email and an *app password* for JavaMail in the email utility class.
-   - Never commit real passwords to GitHub.
-5. **Import into Eclipse**
-   - `File → Import → Existing Maven Projects` and select the project folder.
-6. **Run on Tomcat**
-   - Right-click the project → `Run As → Run on Server` and choose Apache Tomcat.
-7. **Open in the browser**
-   ```text
-   http://localhost:8080/FashionProject/login
-   ```
+### Installation Steps
+
+**1. Clone the Repository**
+
+```bash
+git clone https://github.com/itsmebhavya/FashionProject.git
+```
+
+**2. Open the Project**
+
+- Open Eclipse IDE.
+- Select `File → Import → Existing Maven Projects`.
+- Browse and select the cloned FashionProject folder.
+- Finish importing the project.
+
+**3. Configure MySQL Database**
+
+- Start MySQL Server.
+- Open MySQL Workbench.
+- Create the required database.
+- Execute your project's database SQL script, if provided.
+
+**4. Configure Database Connection**
+
+Update your JDBC connection utility with:
+
+- Database URL
+- MySQL username
+- MySQL password
+
+**5. Configure Email and SMS Services**
+
+- Configure JavaMail API credentials for email notifications.
+- Configure Twilio Account SID, Auth Token, and registered phone number for SMS notifications.
+- Keep all passwords, tokens, and API credentials private.
+
+**6. Run the Application**
+
+- Configure Apache Tomcat 9 in Eclipse.
+- Right-click the project.
+- Select `Run As → Run on Server`.
+- Choose Apache Tomcat 9.
+
+**7. Open the Application**
+
+```text
+http://localhost:8080/FashionProject/
+```
 
 ---
 
-## 🔮 Future Improvements
-- Hash passwords with BCrypt
-- Online payment gateway integration
-- Product reviews and ratings
-- Pagination for the product catalog
-- Forgot-password flow
+## 🔮 Future Enhancements
+
+- Implement BCrypt password hashing.
+- Integrate a secure online payment gateway.
+- Add product reviews and ratings.
+- Implement pagination for the product catalog.
+- Improve application security and performance.
+- Enhance the shopping experience with additional features.
 
 ---
 
 ## 👩‍💻 Author
 
 **Bhavya Swami**
+
 - GitHub: [itsmebhavya](https://github.com/itsmebhavya)
-  
+- LinkedIn: [Bhavya Swami](https://www.linkedin.com/in/bhavyaswami/)
+
+---
+
+⭐ If you find this project interesting, feel free to explore the repository!
+
