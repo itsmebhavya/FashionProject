@@ -1,15 +1,17 @@
 
 # 🛍️ FashionProject – Full-Stack E-Commerce Web Application
 
-A full-stack fashion e-commerce web application developed using **Java, JSP, Servlets, JDBC, and MySQL**, following the **MVC architecture** and deployed on **Apache Tomcat**.
+A full-stack fashion e-commerce web application developed using **Java, JSP, Servlets, JDBC, and MySQL**, following the **MVC architecture**.
 
-The application provides a complete online shopping experience where customers can browse products, manage shopping carts, place orders, and track deliveries. It also includes a dedicated admin dashboard to manage products, customers, registered users, and orders.
+The application provides an online shopping experience where customers can browse products, manage shopping carts, place orders, and track delivery status. It also includes a dedicated admin dashboard for managing products, customers, registered users, and orders.
+
+The project is hosted in a **GitHub repository** and runs locally using **Apache Tomcat**. It is not currently deployed on a public hosting platform.
 
 ---
 
-## 📸 Project Screenshots
+ 📸 Project Screenshots
 
-### 🛍️ Customer Interface
+ 🛍️ Customer Interface
 
 | Login Page | Home Page | Product Catalog |
 |:---:|:---:|:---:|
@@ -19,32 +21,32 @@ The application provides a complete online shopping experience where customers c
 |:---:|:---:|:---:|
 | ![Categories](./09-shop-by-categories.png) | ![Product Details](./10-product-details.png) | ![Shopping Bag](./05-shopping-bag.png) |
 
-### 📦 Orders and Notifications
+📦 Orders and Notifications
 
 | Order Confirmation | Order History | Email Notification |
 |:---:|:---:|:---:|
 | ![Confirmation](./06-order-confirmation.png) | ![Order History](./04-order-history.png) | ![Email](./07-email-notification.png) |
 
-### 🛡️ Admin Dashboard
+🛡️ Admin Dashboard
 
 ![Admin Dashboard](./08-admin-dashboard.png)
 
 ---
 
-## ✨ Key Features
+✨ Key Features
 
-### 🛍️ Customer Side
+🛍️ Customer Side
 
 - **Registration and Login:** Session-based authentication for registered customers.
 - **Product Catalog:** Browse products with search, category filters, and price range filters.
 - **Shopping Cart:** Add or remove products, select sizes, update quantities, and calculate subtotals.
-- **Checkout:** Place orders with available payment options, including Cash on Delivery (COD) and online payment selections.
+- **Checkout:** Place orders with available payment options, including Cash on Delivery (COD) and online payment selection.
 - **Order Confirmation:** Display order details and confirmation after successful checkout.
 - **Order History:** View previous orders and track delivery status.
 - **Email Notifications:** Send order confirmation emails using the JavaMail API.
 - **SMS Notifications:** Send order updates and delivery notifications using Twilio SMS.
 
-### 🛡️ Admin Side
+🛡️ Admin Side
 
 - **Admin Dashboard:** Display total revenue, total orders, active products, and pending orders.
 - **Product Management:** Add, view, edit, and delete products and manage stock.
@@ -55,15 +57,17 @@ The application provides a complete online shopping experience where customers c
 
 ---
 
-## 🏗️ System Architecture – MVC
+🏗️ System Architecture – MVC
 
-This project follows the Model-View-Controller (MVC) architecture to separate application logic, presentation, and request handling.
+This project follows the **Model-View-Controller (MVC)** architecture to separate application logic, presentation, and request handling.
 
 | Layer | Responsibility | Technologies |
 |:---|:---|:---|
-| Model | Handles application data and database operations | Java, JDBC, DAO |
+| Model | Represents application data and business logic | Java |
 | View | Displays the user interface | JSP, HTML5, CSS3, JavaScript |
 | Controller | Handles HTTP requests and application flow | Java Servlets |
+| Data Access | Performs database operations | JDBC, DAO |
+| Database | Stores application data | MySQL |
 
 ### Request Flow
 
@@ -71,19 +75,25 @@ This project follows the Model-View-Controller (MVC) architecture to separate ap
         User / Browser
                |
                v
-          JSP (View)
+        HTTP Request
                |
                v
-     Servlet (Controller)
+      Servlet (Controller)
                |
                v
-          DAO Classes
+       Model / DAO Classes
                |
                v
-       JDBC Connection
+        JDBC Connection
                |
                v
         MySQL Database
+               |
+               v
+       Servlet Processes Data
+               |
+               v
+          JSP (View)
                |
                v
        Response to Browser
@@ -91,7 +101,7 @@ This project follows the Model-View-Controller (MVC) architecture to separate ap
 
 ---
 
-## 🛠️ Technology Stack
+ 🛠️ Technology Stack
 
 | Category | Technologies |
 |:---|:---|
@@ -101,15 +111,15 @@ This project follows the Model-View-Controller (MVC) architecture to separate ap
 | Database | MySQL, MySQL Workbench |
 | Architecture | MVC, DAO |
 | Email Integration | JavaMail API |
-| SMS Integration | Twilio |
-| Server | Apache Tomcat |
+| SMS Integration | Twilio API |
+| Application Server | Apache Tomcat 9 |
 | Build Tool | Apache Maven |
 | IDE | Eclipse IDE |
 | Version Control | Git, GitHub |
 
 ---
 
-## 📁 Project Structure
+📁 Project Structure
 
 ```text
 FashionProject/
@@ -153,7 +163,7 @@ FashionProject/
 
 ---
 
-## 🚀 How to Run This Project
+🚀 How to Run This Project Locally
 
 ### Prerequisites
 
@@ -166,69 +176,75 @@ FashionProject/
 
 ### Installation Steps
 
-**1. Clone the Repository**
+1. Clone the Repository**
 
 ```bash
 git clone https://github.com/itsmebhavya/FashionProject.git
 ```
 
-**2. Open the Project**
+2. Open the Project in Eclipse**
 
 - Open Eclipse IDE.
 - Select `File → Import → Existing Maven Projects`.
 - Browse and select the cloned FashionProject folder.
 - Finish importing the project.
 
-**3. Configure MySQL Database**
+3. Configure MySQL Database**
 
 - Start MySQL Server.
 - Open MySQL Workbench.
 - Create the required database.
-- Execute your project's database SQL script, if provided.
+- Execute the project's database SQL script, if provided.
 
-**4. Configure Database Connection**
+4. Configure Database Connection**
 
-Update your JDBC connection utility with:
+Update your JDBC connection utility with your database details:
 
 - Database URL
 - MySQL username
 - MySQL password
 
-**5. Configure Email and SMS Services**
+5. Configure Email and SMS Services**
 
 - Configure JavaMail API credentials for email notifications.
 - Configure Twilio Account SID, Auth Token, and registered phone number for SMS notifications.
 - Keep all passwords, tokens, and API credentials private.
+- Do not upload credentials to GitHub.
 
-**6. Run the Application**
+6. Run the Application**
 
 - Configure Apache Tomcat 9 in Eclipse.
 - Right-click the project.
 - Select `Run As → Run on Server`.
 - Choose Apache Tomcat 9.
 
-**7. Open the Application**
+7. Open the Application**
+
+After successfully starting the Tomcat server, open the following URL in your browser:
 
 ```text
 http://localhost:8080/FashionProject/
 ```
 
+The application will run locally on your computer.
+
 ---
 
-## 🔮 Future Enhancements
+🔮 Future Enhancements
 
-- Implement BCrypt password hashing.
+- Implement BCrypt password hashing for improved password security.
 - Integrate a secure online payment gateway.
 - Add product reviews and ratings.
+- Implement customer order cancellation.
 - Implement pagination for the product catalog.
 - Improve application security and performance.
 - Enhance the shopping experience with additional features.
 
 ---
 
-## 👩‍💻 Author
+👩‍💻 Author
 
-**Bhavya Swami**
+Bhavya Swami
 
 - GitHub: [itsmebhavya](https://github.com/itsmebhavya)
 - LinkedIn: [Bhavya Swami](https://www.linkedin.com/in/bhavyaswami/)
@@ -236,4 +252,3 @@ http://localhost:8080/FashionProject/
 ---
 
 ⭐ If you find this project interesting, feel free to explore the repository!
-
