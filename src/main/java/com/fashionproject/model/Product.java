@@ -16,6 +16,8 @@ public class Product {
     private boolean isActive;
     private Timestamp createdAt;
     private String sizes;
+    private double averageRating;
+    private int reviewCount;
 
     public Product() {
     }
@@ -151,6 +153,22 @@ public class Product {
 
     public void setSizes(String sizes) {
         this.sizes = sizes;
+    }
+
+    public double getAverageRating() {
+        return averageRating;
+    }
+
+    public void setAverageRating(double averageRating) {
+        this.averageRating = averageRating;
+    }
+
+    public int getReviewCount() {
+        return reviewCount;
+    }
+
+    public void setReviewCount(int reviewCount) {
+        this.reviewCount = reviewCount;
     }
 
     @Override

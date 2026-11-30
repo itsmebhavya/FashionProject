@@ -1,6 +1,6 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ taglib uri="http://java.sun.com/jsp/jstl/core" prefix="c" %>
-<%@ taglib uri="http://java.sun.com/jsp/jstl/fmt" prefix="fmt" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 
 <!DOCTYPE html>
 <html lang="en">
@@ -33,18 +33,18 @@
                 <div class="wishlist-card">
                     <img src="${pageContext.request.contextPath}/${item.imageUrl}" alt="${item.productName}">
                     <h4 style="margin: 5px 0; font-size: 1.05rem;">${item.productName}</h4>
-                    <p style="color: #777; font-size: 0.9rem; margin: 5px 0;">Size: ${item.size} | ₹<fmt:formatNumber value="${item.price}" pattern="#,##0.00"/></p>
-                    
+                    <p style="color: #777; font-size: 0.9rem; margin: 5px 0;">Size: ${item.size} | &#8377;<fmt:formatNumber value="${item.price}" pattern="#,##0.00"/></p>
+
                     <!-- Move to Cart Form -->
-                    <form action="${pageContext.request.contextPath}/cart" method="post">
-                        <input type="hidden" name="action" value="add">
+                    <form action="${pageContext.request.contextPath}/wishlist" method="post">
+                        <input type="hidden" name="action" value="moveToCart">
+                        <input type="hidden" name="wishlistId" value="${item.wishlistId}">
                         <input type="hidden" name="variantId" value="${item.variantId}">
-                        <input type="hidden" name="quantity" value="1">
                         <button type="submit" class="btn-action btn-cart"><i class="fa-solid fa-cart-shopping"></i> Move to Cart</button>
                     </form>
 
                     <!-- Remove Form -->
-                    <form action="${pageContext.request.contextPath}/wishlist" method="get" style="margin-top: 5px;">
+                    <form action="${pageContext.request.contextPath}/wishlist" method="post" style="margin-top: 5px;">
                         <input type="hidden" name="action" value="remove">
                         <input type="hidden" name="wishlistId" value="${item.wishlistId}">
                         <button type="submit" class="btn-action btn-remove"><i class="fa-solid fa-trash"></i> Remove</button>

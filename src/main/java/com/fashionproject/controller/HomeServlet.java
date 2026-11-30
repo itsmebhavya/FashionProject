@@ -19,30 +19,30 @@ import java.util.Map;
 public class HomeServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
 
+    @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+        List<Product> latestProducts = new ArrayList<>();
+
         try {
             ProductDAO productDao = new ProductDAOImpl();
             List<Product> rawProducts = productDao.getAllActiveProducts();
-            
-            List<Product> latestProducts = new ArrayList<>();
+
             if (rawProducts != null) {
                 Map<String, Product> uniqueProductsMap = new LinkedHashMap<>();
                 for (Product product : rawProducts) {
-                    if (product != null && product.getProductName() != null) {
-                        // Use normalized product name as key to prevent identical items from repeating
+                    if (product != null && product.getProductName() != null && !product.getProductName().trim().isEmpty()) {
                         String nameKey = product.getProductName().trim().toLowerCase();
                         uniqueProductsMap.putIfAbsent(nameKey, product);
                     }
                 }
                 latestProducts = new ArrayList<>(uniqueProductsMap.values());
             }
-            
-            request.setAttribute("latestProducts", latestProducts);
         } catch (Exception e) {
             e.printStackTrace();
-            request.setAttribute("latestProducts", new ArrayList<>());
+            request.setAttribute("errorMessage", "Unable to load latest products right now.");
         }
-        
+
+        request.setAttribute("latestProducts", latestProducts);
         RequestDispatcher dispatcher = request.getRequestDispatcher("/WEB-INF/views/home.jsp");
         dispatcher.forward(request, response);
     }

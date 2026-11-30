@@ -6,17 +6,13 @@
     <meta charset="UTF-8">
     <title>Customer Orders &amp; Delivery - Fashion Project</title>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-    
     <style>
-        /* ==========================================
-            Cream/Beige Sidebar & Clean Admin Styling
-            ========================================== */
         :root {
-            --bg-sidebar: #f5e6cc;       /* Requested cream/beige sidebar background */
-            --text-sidebar: #3f4254;     /* Dark high-contrast text for light background */
-            --text-sidebar-hover: #181c32; 
-            --accent-active: #ffffff;    /* Clean white background for active link state */
-            --bg-main: #f4f5f7;          
+            --bg-sidebar: #f5e6cc;
+            --text-sidebar: #3f4254;
+            --text-sidebar-hover: #181c32;
+            --accent-active: #ffffff;
+            --bg-main: #f4f5f7;
             --card-bg: #ffffff;
             --text-main: #3f4254;
             --border-color: #ebedf2;
@@ -38,7 +34,7 @@
         .admin-sidebar {
             width: 260px;
             height: 100vh;
-            background-color: var(--bg-sidebar); /*[cite: 5] */
+            background-color: var(--bg-sidebar);
             border-right: 1px solid rgba(0, 0, 0, 0.08);
             position: fixed;
             top: 0;
@@ -281,11 +277,28 @@
             background-color: #e8f0fe;
             color: #1a73e8;
         }
+
+        .alert-success {
+            background-color: #e6f4ea;
+            color: #137333;
+            padding: 14px 18px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #ceead6;
+        }
+
+        .alert-error {
+            background-color: #f8d7da;
+            color: #721c24;
+            padding: 14px 18px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #f5c6cb;
+        }
     </style>
 </head>
 <body>
 
-    <!-- Cream/Beige Sidebar -->
     <div class="admin-sidebar">
         <div>
             <a href="${pageContext.request.contextPath}/home" class="sidebar-brand">
@@ -303,7 +316,6 @@
         </div>
     </div>
 
-    <!-- Main Content Area -->
     <div class="admin-main">
         <div class="admin-topbar">
             <div>
@@ -315,10 +327,18 @@
             </div>
         </div>
 
+        <c:if test="${not empty sessionScope.successMessage}">
+            <div class="alert-success">${sessionScope.successMessage}</div>
+            <c:remove var="successMessage" scope="session"/>
+        </c:if>
+
+        <c:if test="${not empty sessionScope.errorMessage}">
+            <div class="alert-error">${sessionScope.errorMessage}</div>
+            <c:remove var="errorMessage" scope="session"/>
+        </c:if>
+
         <c:if test="${not empty errorMessage}">
-            <div style="background-color: #f8d7da; color: #721c24; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #f5c6cb;">
-                ${errorMessage}
-            </div>
+            <div class="alert-error">${errorMessage}</div>
         </c:if>
 
         <div class="stats-grid">

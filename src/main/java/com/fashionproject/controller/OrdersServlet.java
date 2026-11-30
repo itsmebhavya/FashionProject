@@ -18,7 +18,7 @@ import com.fashionproject.model.User;
 @WebServlet("/orders")
 public class OrdersServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
-    
+
     private final OrderDAO orderDAO = new OrderDAOImpl();
 
     @Override
@@ -29,25 +29,23 @@ public class OrdersServlet extends HttpServlet {
             return;
         }
 
-        // Fetch all orders belonging to this user
         List<Order> userOrders = orderDAO.getOrdersByUserId(loggedInUser.getUserId());
 
         request.setAttribute("loggedInUser", loggedInUser);
         request.setAttribute("userOrders", userOrders);
 
-        // Forward to the customer order history view
         request.getRequestDispatcher("/WEB-INF/views/orders.jsp").forward(request, response);
     }
 
     private User getLoggedInUser(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
-        if (session != null) {
-            User user = (User) session.getAttribute("loggedInUser");
-            if (user == null) {
-                user = (User) session.getAttribute("user");
-            }
-            return user;
+        if (session == null) {
+            return null;
         }
-        return null;
+        User user = (User) session.getAttribute("loggedInUser");
+        if (user == null) {
+            user = (User) session.getAttribute("user");
+        }
+        return user;
     }
 }

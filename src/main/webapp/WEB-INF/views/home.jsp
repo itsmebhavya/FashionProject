@@ -1,20 +1,18 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
-<%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fashion Project - Home</title>
-    <!-- Explicit asset references -->
     <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/assets/css/style.css">
     <link rel="stylesheet" type="text/css" href="${pageContext.request.contextPath}/assets/css/home.css">
     <style>
-        /* Enable Smooth Scrolling */
         html {
             scroll-behavior: smooth;
         }
 
-        /* Full-Page Fixed Sliding Background Container */
         .page-bg-slider {
             position: fixed;
             top: 0;
@@ -40,11 +38,10 @@
         }
 
         .bg-slide.active {
-            opacity: 0.28; /* Soft visibility so it acts as an elegant background throughout the page */
-            transform: scale(1.05); /* Gentle zoom effect */
+            opacity: 0.28;
+            transform: scale(1.05);
         }
 
-        /* Clean Body Background */
         body {
             background-color: #faf9f6;
             margin: 0;
@@ -53,7 +50,6 @@
             color: #282c3f;
         }
 
-        /* Professional Header & Search Bar Layout */
         .header {
             display: flex;
             justify-content: space-between;
@@ -118,7 +114,6 @@
             background: #c9452c;
         }
 
-        /* Hero Section Styling */
         .hero-section {
             position: relative;
             text-align: center;
@@ -130,7 +125,6 @@
             z-index: 3;
         }
 
-        /* Creative About Us Split Section */
         .about-creative-section {
             width: 86%;
             max-width: 1000px;
@@ -176,7 +170,6 @@
             margin-bottom: 15px;
         }
 
-        /* Get In Touch Section */
         .info-section {
             width: 86%;
             max-width: 800px;
@@ -226,7 +219,6 @@
     </style>
 </head>
 <body>
-    <!-- Full-Page Background Sliding Container with Creative Fashion Images -->
     <div class="page-bg-slider">
         <div class="bg-slide active" style="background-image: url('https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1600&auto=format&fit=crop&q=80');"></div>
         <div class="bg-slide" style="background-image: url('https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=1600&auto=format&fit=crop&q=80');"></div>
@@ -234,12 +226,11 @@
         <div class="bg-slide" style="background-image: url('https://images.unsplash.com/photo-1445205170230-053b83016050?w=1600&auto=format&fit=crop&q=80');"></div>
     </div>
 
-    <!-- Header / Navbar -->
     <header class="header">
         <div class="logo">
             <span class="logo-box">F</span> Fashion Project
         </div>
-        
+
         <nav class="nav-links">
             <a href="${pageContext.request.contextPath}/home" class="active">Home</a>
             <a href="${pageContext.request.contextPath}/products">Products</a>
@@ -250,11 +241,10 @@
             <a href="#contact">Contact</a>
         </nav>
 
-        <!-- Right Side Group: Search Bar with Dedicated Button & Auth Buttons -->
         <div class="header-right">
             <form action="${pageContext.request.contextPath}/products" method="GET" class="search-form">
                 <span class="search-icon">🔍</span>
-                <input type="text" name="search" placeholder="Search for products, brands and more" class="search-input" required>
+                <input type="text" name="search" placeholder="Search for products, brands and more" class="search-input">
                 <button type="submit" class="search-btn">Search</button>
             </form>
 
@@ -265,7 +255,6 @@
         </div>
     </header>
 
-    <!-- Hero Section -->
     <section class="hero-section">
         <div class="hero-content">
             <h1>Style Makes You Look Good</h1>
@@ -273,7 +262,6 @@
             <a href="${pageContext.request.contextPath}/products" class="btn-explore">Explore All</a>
         </div>
 
-        <!-- Tilted Images Showcase using Online Placeholders -->
         <div class="hero-images">
             <div class="image-card left-card">
                 <img src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=400&auto=format&fit=crop&q=80" alt="Model 1">
@@ -284,7 +272,6 @@
         </div>
     </section>
 
-    <!-- Stats Bar -->
     <section class="stats-section">
         <div class="stat-item">
             <h2>10+</h2>
@@ -300,7 +287,6 @@
         </div>
     </section>
 
-    <!-- Shop by Category Section -->
     <section class="category-section">
         <h2>Shop by Category</h2>
         <div class="category-grid">
@@ -323,20 +309,20 @@
         </div>
     </section>
 
-    <!-- Latest Products Section -->
     <section class="products-section">
         <h2>Latest Collection</h2>
         <div class="product-grid">
             <c:choose>
                 <c:when test="${not empty latestProducts}">
                     <c:forEach var="product" items="${latestProducts}">
+                        <c:set var="imgSrc" value="${empty product.imageUrl ? 'assets/images/products/men-white-polo-tshirt.jpg' : product.imageUrl}" />
                         <div class="product-card">
                             <a href="${pageContext.request.contextPath}/product-detail?id=${product.productId}">
-                                <img src="${pageContext.request.contextPath}/${product.imageUrl}" alt="${product.productName}">
+                                <img src="${pageContext.request.contextPath}/${imgSrc}" alt="${product.productName}">
                             </a>
                             <h3>${product.productName}</h3>
                             <p class="brand">${product.brand}</p>
-                            <p class="price">$${product.price}</p>
+                            <p class="price">&#8377;${product.price}</p>
                             <a href="${pageContext.request.contextPath}/product-detail?id=${product.productId}" class="btn-buy">View Details</a>
                         </div>
                     </c:forEach>
@@ -348,7 +334,6 @@
         </div>
     </section>
 
-    <!-- Creative About Us Section with Image Collage & ID -->
     <section id="about" class="about-creative-section">
         <div class="about-images-grid">
             <img src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=400&auto=format&fit=crop&q=80" alt="Fashion Style 1">
@@ -361,7 +346,6 @@
         </div>
     </section>
 
-    <!-- Get In Touch Section with ID & Workable Links -->
     <section id="contact" class="info-section">
         <h2>Get In Touch</h2>
         <p>Have questions, feedback, or need style assistance? Reach out to our team anytime!</p>
@@ -371,25 +355,21 @@
         </div>
     </section>
 
-    <!-- Footer -->
     <footer class="footer">
         <p>&copy; 2026 Fashion Project. All rights reserved.</p>
     </footer>
 
-    <!-- Background Slider Script -->
     <script>
         document.addEventListener("DOMContentLoaded", function () {
             const slides = document.querySelectorAll(".bg-slide");
+            if (!slides.length) return;
             let currentSlide = 0;
 
-            function nextSlide() {
+            setInterval(function () {
                 slides[currentSlide].classList.remove("active");
                 currentSlide = (currentSlide + 1) % slides.length;
                 slides[currentSlide].classList.add("active");
-            }
-
-            // Rotates background slide every 4.5 seconds
-            setInterval(nextSlide, 4500);
+            }, 4500);
         });
     </script>
 </body>

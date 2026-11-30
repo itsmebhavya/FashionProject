@@ -81,10 +81,10 @@ public class CartServlet extends HttpServlet {
         int cartId = user.getUserId();
         String queryCartIdSQL = "SELECT cart_id FROM cart WHERE user_id = ?";
         String createCartSQL = "INSERT INTO cart (user_id) VALUES (?)";
-        
+
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(queryCartIdSQL)) {
-            
+
             pstmt.setInt(1, user.getUserId());
             try (ResultSet rs = pstmt.executeQuery()) {
                 if (rs.next()) {
@@ -164,25 +164,24 @@ public class CartServlet extends HttpServlet {
             if (cartItemIdParam == null) {
                 cartItemIdParam = request.getParameter("id");
             }
-            
+
             String quantityParam = request.getParameter("quantity");
             String ajaxParam = request.getParameter("ajax");
 
             if (cartItemIdParam != null && quantityParam != null) {
                 int cartItemId = Integer.parseInt(cartItemIdParam);
                 int quantity = Integer.parseInt(quantityParam);
-                
+
                 if (quantity > 0) {
                     cartItemDAO.updateCartItemQuantity(cartItemId, quantity);
                 } else {
                     cartItemDAO.removeCartItem(cartItemId);
                 }
 
-                // If AJAX request, return calculated JSON response instead of redirecting
                 if ("true".equals(ajaxParam)) {
                     User user = getLoggedInUser(request);
                     int cartId = getOrCreateCartId(user);
-                    
+
                     List<CartItem> cartItems = cartItemDAO.getCartItemsByCartId(cartId);
                     BigDecimal cartTotal = BigDecimal.ZERO;
                     BigDecimal updatedItemSubtotal = BigDecimal.ZERO;
@@ -216,7 +215,7 @@ public class CartServlet extends HttpServlet {
                 return;
             }
         }
-        
+
         response.sendRedirect(request.getContextPath() + "/cart?action=view");
     }
 
@@ -226,7 +225,7 @@ public class CartServlet extends HttpServlet {
             if (cartItemIdParam == null) {
                 cartItemIdParam = request.getParameter("id");
             }
-            
+
             if (cartItemIdParam != null) {
                 int cartItemId = Integer.parseInt(cartItemIdParam);
                 cartItemDAO.removeCartItem(cartItemId);
@@ -234,14 +233,14 @@ public class CartServlet extends HttpServlet {
         } catch (Exception e) {
             e.printStackTrace();
         }
-        
+
         response.sendRedirect(request.getContextPath() + "/cart?action=view");
     }
 
     private void clearCart(HttpServletRequest request, HttpServletResponse response, User user) throws IOException {
         int cartId = getOrCreateCartId(user);
         cartItemDAO.clearCart(cartId);
-        
+
         response.sendRedirect(request.getContextPath() + "/cart?action=view");
     }
 }

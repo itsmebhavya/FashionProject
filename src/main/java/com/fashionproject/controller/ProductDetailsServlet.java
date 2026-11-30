@@ -1,9 +1,12 @@
 package com.fashionproject.controller;
 
 import com.fashionproject.dao.ProductDAO;
+import com.fashionproject.dao.ReviewDAO;
 import com.fashionproject.dao.impl.ProductDAOImpl;
+import com.fashionproject.dao.impl.ReviewDAOImpl;
 import com.fashionproject.model.Product;
 import com.fashionproject.model.ProductVariant;
+import com.fashionproject.model.Review;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -19,8 +22,9 @@ import java.util.Map;
 @WebServlet("/product-detail")
 public class ProductDetailsServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
-    
+
     private final ProductDAO productDao = new ProductDAOImpl();
+    private final ReviewDAO reviewDao = new ReviewDAOImpl();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
@@ -30,7 +34,7 @@ public class ProductDetailsServlet extends HttpServlet {
                 response.sendRedirect(request.getContextPath() + "/products");
                 return;
             }
-            
+
             int productId = Integer.parseInt(idParam);
 
             Product product = productDao.getProductById(productId);
@@ -58,9 +62,16 @@ public class ProductDetailsServlet extends HttpServlet {
                 // Ignore if unavailable
             }
 
+            List<Review> reviews = reviewDao.getReviewsByProductId(productId);
+            double averageRating = reviewDao.getAverageRating(productId);
+            int reviewCount = reviewDao.getReviewCount(productId);
+
             request.setAttribute("product", product);
             request.setAttribute("variants", variants);
             request.setAttribute("relatedProducts", relatedProducts);
+            request.setAttribute("reviews", reviews);
+            request.setAttribute("averageRating", averageRating);
+            request.setAttribute("reviewCount", reviewCount);
 
             request.getRequestDispatcher("/WEB-INF/views/product-details.jsp").forward(request, response);
 

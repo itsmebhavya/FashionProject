@@ -23,6 +23,28 @@
             padding: 0 20px; 
         }
 
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
         /* Glassmorphism Light Card */
         .order-card { 
             background: rgba(255, 255, 255, 0.85) !important; 
@@ -49,6 +71,14 @@
             border-bottom: 1px solid #eef2f5; 
             padding-bottom: 14px; 
             margin-bottom: 18px; 
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .order-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
         }
 
         .status-badge { 
@@ -63,6 +93,21 @@
         .status-shipped { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
         .status-delivered { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
         .status-cancelled { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+
+        .btn-cancel-order {
+            background: #e74c3c;
+            color: #fff;
+            border: none;
+            padding: 7px 14px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+        .btn-cancel-order:hover {
+            background: #c0392b;
+        }
         
         /* Order Items Styling */
         .order-item-row { 
@@ -115,9 +160,20 @@
     <main class="orders-container">
         <h2 style="margin-bottom: 25px; border-left: 4px solid #3498db; padding-left: 12px; font-weight: 700; color: #2c3e50;">My Order History</h2>
 
+        <c:if test="${not empty sessionScope.orderMessage}">
+            <div class="alert-success">${sessionScope.orderMessage}</div>
+            <c:remove var="orderMessage" scope="session" />
+        </c:if>
+
+        <c:if test="${not empty sessionScope.orderError}">
+            <div class="alert-error">${sessionScope.orderError}</div>
+            <c:remove var="orderError" scope="session" />
+        </c:if>
+
         <c:choose>
             <c:when test="${not empty userOrders}">
                 <c:forEach var="order" items="${userOrders}">
+                    <c:set var="statusLower" value="${order.orderStatus.toLowerCase()}" />
                     <div class="order-card">
                         <div class="order-header">
                             <div>
@@ -126,21 +182,30 @@
                                     <fmt:formatDate value="${order.orderDate}" pattern="dd MMM yyyy, hh:mm a"/>
                                 </span>
                             </div>
-                            <div>
+                            <div class="order-header-actions">
                                 <c:choose>
-                                    <c:when test="${order.orderStatus == 'Processing'}">
+                                    <c:when test="${statusLower eq 'pending' or statusLower eq 'confirmed' or statusLower eq 'processing'}">
                                         <span class="status-badge status-processing">${order.orderStatus}</span>
                                     </c:when>
-                                    <c:when test="${order.orderStatus == 'Shipped'}">
+                                    <c:when test="${statusLower eq 'shipped'}">
                                         <span class="status-badge status-shipped">${order.orderStatus}</span>
                                     </c:when>
-                                    <c:when test="${order.orderStatus == 'Delivered'}">
+                                    <c:when test="${statusLower eq 'delivered'}">
                                         <span class="status-badge status-delivered">${order.orderStatus}</span>
                                     </c:when>
                                     <c:otherwise>
                                         <span class="status-badge status-cancelled">${order.orderStatus}</span>
                                     </c:otherwise>
                                 </c:choose>
+
+                                <c:if test="${statusLower eq 'pending' or statusLower eq 'confirmed' or statusLower eq 'processing'}">
+                                    <form action="${pageContext.request.contextPath}/cancel-order" method="post"
+                                          onsubmit="return confirm('Are you sure you want to cancel Order #${order.orderId}?');"
+                                          style="margin: 0;">
+                                        <input type="hidden" name="orderId" value="${order.orderId}">
+                                        <button type="submit" class="btn-cancel-order">Cancel Order</button>
+                                    </form>
+                                </c:if>
                             </div>
                         </div>
 
@@ -148,10 +213,11 @@
                         <div class="order-items-list">
                             <c:forEach var="item" items="${order.orderItems}">
                                 <c:set var="productUrl" value="${item.productId > 0 ? pageContext.request.contextPath.concat('/product?id=').concat(item.productId) : pageContext.request.contextPath.concat('/products')}" />
+                                <c:set var="itemImg" value="${not empty item.imageUrl ? pageContext.request.contextPath.concat('/').concat(item.imageUrl) : pageContext.request.contextPath.concat('/assets/images/placeholder.jpg')}" />
                                 
                                 <div class="order-item-row">
                                     <a href="${productUrl}">
-                                        <img src="${not empty item.imageUrl ? item.imageUrl : pageContext.request.contextPath.concat('/assets/images/placeholder.jpg')}" alt="${item.productName}">
+                                        <img src="${itemImg}" alt="${item.productName}">
                                     </a>
                                     <div class="order-item-info">
                                         <h4>

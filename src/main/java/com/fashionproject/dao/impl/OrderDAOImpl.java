@@ -1,21 +1,23 @@
 package com.fashionproject.dao.impl;
 
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
 import com.fashionproject.dao.OrderDAO;
 import com.fashionproject.model.CartItem;
 import com.fashionproject.model.Order;
+import com.fashionproject.model.OrderItem;
 import com.fashionproject.util.DBConnection;
 
 public class OrderDAOImpl implements OrderDAO {
 
-    private static final String INSERT_ORDER_SQL = 
+    private static final String INSERT_ORDER_SQL =
             "INSERT INTO orders " +
             "(user_id, total_amount, payment_method, order_status, " +
             " delivery_name, delivery_phone, address_line1, " +
@@ -23,27 +25,57 @@ public class OrderDAOImpl implements OrderDAO {
             " pincode, country) " +
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
-    private static final String GET_ORDER_BY_ID_SQL = 
+    private static final String GET_ORDER_BY_ID_SQL =
             "SELECT * FROM orders " +
             "WHERE order_id = ?";
 
-    private static final String GET_ORDERS_BY_USER_ID_SQL = 
+    private static final String GET_ORDERS_BY_USER_ID_SQL =
             "SELECT * FROM orders " +
             "WHERE user_id = ? " +
             "ORDER BY order_date DESC";
 
-    private static final String GET_ALL_ORDERS_SQL = 
+    private static final String GET_ALL_ORDERS_SQL =
             "SELECT * FROM orders " +
             "ORDER BY order_date DESC";
 
-    private static final String UPDATE_ORDER_STATUS_SQL = 
+    private static final String UPDATE_ORDER_STATUS_SQL =
             "UPDATE orders " +
             "SET order_status = ? " +
             "WHERE order_id = ?";
 
-    private static final String DELETE_ORDER_SQL = 
+    private static final String SELECT_ORDER_FOR_CANCEL_SQL =
+            "SELECT order_status FROM orders " +
+            "WHERE order_id = ? AND user_id = ? FOR UPDATE";
+
+    private static final String SELECT_ORDER_ITEMS_FOR_RESTORE_SQL =
+            "SELECT variant_id, quantity FROM order_items " +
+            "WHERE order_id = ? AND variant_id IS NOT NULL";
+
+    private static final String RESTORE_VARIANT_STOCK_SQL =
+            "UPDATE product_variants " +
+            "SET stock_quantity = stock_quantity + ? " +
+            "WHERE variant_id = ?";
+
+    private static final String DEDUCT_VARIANT_STOCK_SQL =
+            "UPDATE product_variants " +
+            "SET stock_quantity = stock_quantity - ? " +
+            "WHERE variant_id = ? AND stock_quantity >= ?";
+
+    private static final String CANCEL_ORDER_SQL =
+            "UPDATE orders " +
+            "SET order_status = 'CANCELLED' " +
+            "WHERE order_id = ? AND user_id = ? AND UPPER(order_status) IN ('PENDING', 'CONFIRMED', 'PROCESSING')";
+
+    private static final String DELETE_ORDER_SQL =
             "DELETE FROM orders " +
             "WHERE order_id = ?";
+
+    private static final String GET_ORDER_ITEMS_SQL =
+            "SELECT oi.*, p.product_id AS product_id, p.product_name AS product_name, p.image_url AS image_url " +
+            "FROM order_items oi " +
+            "LEFT JOIN product_variants v ON oi.variant_id = v.variant_id " +
+            "LEFT JOIN products p ON v.product_id = p.product_id " +
+            "WHERE oi.order_id = ?";
 
     @Override
     public int saveOrder(Order order) throws Exception {
@@ -55,18 +87,7 @@ public class OrderDAOImpl implements OrderDAO {
                              INSERT_ORDER_SQL,
                              Statement.RETURN_GENERATED_KEYS)) {
 
-            preparedStatement.setInt(1, order.getUserId());
-            preparedStatement.setBigDecimal(2, order.getTotalAmount());
-            preparedStatement.setString(3, order.getPaymentMethod());
-            preparedStatement.setString(4, order.getOrderStatus());
-            preparedStatement.setString(5, order.getDeliveryName());
-            preparedStatement.setString(6, order.getDeliveryPhone());
-            preparedStatement.setString(7, order.getDeliveryAddressLine1());
-            preparedStatement.setString(8, order.getDeliveryAddressLine2());
-            preparedStatement.setString(9, order.getDeliveryCity());
-            preparedStatement.setString(10, order.getDeliveryState());
-            preparedStatement.setString(11, order.getDeliveryPincode());
-            preparedStatement.setString(12, order.getDeliveryCountry());
+            bindOrderParameters(preparedStatement, order);
 
             int rowsAffected = preparedStatement.executeUpdate();
 
@@ -95,18 +116,7 @@ public class OrderDAOImpl implements OrderDAO {
 
             int orderId = -1;
             try (PreparedStatement orderStmt = connection.prepareStatement(INSERT_ORDER_SQL, Statement.RETURN_GENERATED_KEYS)) {
-                orderStmt.setInt(1, order.getUserId());
-                orderStmt.setBigDecimal(2, order.getTotalAmount());
-                orderStmt.setString(3, order.getPaymentMethod());
-                orderStmt.setString(4, order.getOrderStatus());
-                orderStmt.setString(5, order.getDeliveryName());
-                orderStmt.setString(6, order.getDeliveryPhone());
-                orderStmt.setString(7, order.getDeliveryAddressLine1());
-                orderStmt.setString(8, order.getDeliveryAddressLine2());
-                orderStmt.setString(9, order.getDeliveryCity());
-                orderStmt.setString(10, order.getDeliveryState());
-                orderStmt.setString(11, order.getDeliveryPincode());
-                orderStmt.setString(12, order.getDeliveryCountry());
+                bindOrderParameters(orderStmt, order);
 
                 int affectedRows = orderStmt.executeUpdate();
                 if (affectedRows > 0) {
@@ -136,28 +146,31 @@ public class OrderDAOImpl implements OrderDAO {
                 itemStmt.executeBatch();
             }
 
+            try (PreparedStatement stockStmt = connection.prepareStatement(DEDUCT_VARIANT_STOCK_SQL)) {
+                for (CartItem item : cartItems) {
+                    stockStmt.setInt(1, item.getQuantity());
+                    stockStmt.setInt(2, item.getVariantId());
+                    stockStmt.setInt(3, item.getQuantity());
+                    stockStmt.addBatch();
+                }
+                int[] stockResults = stockStmt.executeBatch();
+                for (int updated : stockResults) {
+                    if (updated == 0) {
+                        connection.rollback();
+                        return false;
+                    }
+                }
+            }
+
             connection.commit();
             return true;
 
         } catch (Exception e) {
-            if (connection != null) {
-                try {
-                    connection.rollback();
-                } catch (Exception ex) {
-                    ex.printStackTrace();
-                }
-            }
+            rollbackQuietly(connection);
             e.printStackTrace();
             return false;
         } finally {
-            if (connection != null) {
-                try {
-                    connection.setAutoCommit(true);
-                    connection.close();
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
-            }
+            resetAndCloseQuietly(connection);
         }
     }
 
@@ -181,7 +194,7 @@ public class OrderDAOImpl implements OrderDAO {
 
             try (ResultSet resultSet = preparedStatement.executeQuery()) {
                 if (resultSet.next()) {
-                    return mapResultSetToOrder(resultSet);
+                    return mapResultSetToOrder(connection, resultSet);
                 }
             }
         } catch (Exception e) {
@@ -202,7 +215,7 @@ public class OrderDAOImpl implements OrderDAO {
 
             try (ResultSet resultSet = preparedStatement.executeQuery()) {
                 while (resultSet.next()) {
-                    orders.add(mapResultSetToOrder(resultSet));
+                    orders.add(mapResultSetToOrder(connection, resultSet));
                 }
             }
         } catch (Exception e) {
@@ -221,7 +234,7 @@ public class OrderDAOImpl implements OrderDAO {
              ResultSet resultSet = preparedStatement.executeQuery()) {
 
             while (resultSet.next()) {
-                orders.add(mapResultSetToOrder(resultSet));
+                orders.add(mapResultSetToOrder(connection, resultSet));
             }
         } catch (Exception e) {
             e.printStackTrace();
@@ -246,6 +259,92 @@ public class OrderDAOImpl implements OrderDAO {
     }
 
     @Override
+    public boolean cancelOrder(int orderId, int userId) {
+        Connection connection = null;
+        try {
+            connection = DBConnection.getConnection();
+            connection.setAutoCommit(false);
+
+            String currentStatus = null;
+            try (PreparedStatement selectPs = connection.prepareStatement(SELECT_ORDER_FOR_CANCEL_SQL)) {
+                selectPs.setInt(1, orderId);
+                selectPs.setInt(2, userId);
+                try (ResultSet rs = selectPs.executeQuery()) {
+                    if (rs.next()) {
+                        currentStatus = rs.getString("order_status");
+                    }
+                }
+            }
+
+            if (currentStatus == null) {
+                connection.rollback();
+                return false;
+            }
+
+            String normalizedStatus = currentStatus.trim().toUpperCase();
+            if (!"PENDING".equals(normalizedStatus)
+                    && !"CONFIRMED".equals(normalizedStatus)
+                    && !"PROCESSING".equals(normalizedStatus)) {
+                connection.rollback();
+                return false;
+            }
+
+            List<int[]> itemsToRestore = new ArrayList<>();
+            try (PreparedStatement itemsPs = connection.prepareStatement(SELECT_ORDER_ITEMS_FOR_RESTORE_SQL)) {
+                itemsPs.setInt(1, orderId);
+                try (ResultSet rs = itemsPs.executeQuery()) {
+                    while (rs.next()) {
+                        int variantId = rs.getInt("variant_id");
+                        int quantity = rs.getInt("quantity");
+                        if (variantId > 0 && quantity > 0) {
+                            itemsToRestore.add(new int[] { variantId, quantity });
+                        }
+                    }
+                }
+            }
+
+            if (!itemsToRestore.isEmpty()) {
+                try (PreparedStatement restorePs = connection.prepareStatement(RESTORE_VARIANT_STOCK_SQL)) {
+                    for (int[] item : itemsToRestore) {
+                        restorePs.setInt(1, item[1]);
+                        restorePs.setInt(2, item[0]);
+                        restorePs.addBatch();
+                    }
+                    int[] restoreResults = restorePs.executeBatch();
+                    for (int updated : restoreResults) {
+                        if (updated == 0) {
+                            connection.rollback();
+                            return false;
+                        }
+                    }
+                }
+            }
+
+            int updatedRows;
+            try (PreparedStatement updatePs = connection.prepareStatement(CANCEL_ORDER_SQL)) {
+                updatePs.setInt(1, orderId);
+                updatePs.setInt(2, userId);
+                updatedRows = updatePs.executeUpdate();
+            }
+
+            if (updatedRows > 0) {
+                connection.commit();
+                return true;
+            } else {
+                connection.rollback();
+                return false;
+            }
+
+        } catch (Exception e) {
+            rollbackQuietly(connection);
+            e.printStackTrace();
+            return false;
+        } finally {
+            resetAndCloseQuietly(connection);
+        }
+    }
+
+    @Override
     public boolean deleteOrder(int orderId) {
         try (Connection connection = DBConnection.getConnection();
              PreparedStatement preparedStatement =
@@ -260,7 +359,22 @@ public class OrderDAOImpl implements OrderDAO {
         return false;
     }
 
-    private Order mapResultSetToOrder(ResultSet resultSet) throws Exception {
+    private void bindOrderParameters(PreparedStatement preparedStatement, Order order) throws SQLException {
+        preparedStatement.setInt(1, order.getUserId());
+        preparedStatement.setBigDecimal(2, order.getTotalAmount());
+        preparedStatement.setString(3, order.getPaymentMethod());
+        preparedStatement.setString(4, order.getOrderStatus());
+        preparedStatement.setString(5, order.getDeliveryName());
+        preparedStatement.setString(6, order.getDeliveryPhone());
+        preparedStatement.setString(7, order.getDeliveryAddressLine1());
+        preparedStatement.setString(8, order.getDeliveryAddressLine2());
+        preparedStatement.setString(9, order.getDeliveryCity());
+        preparedStatement.setString(10, order.getDeliveryState());
+        preparedStatement.setString(11, order.getDeliveryPincode());
+        preparedStatement.setString(12, order.getDeliveryCountry());
+    }
+
+    private Order mapResultSetToOrder(Connection connection, ResultSet resultSet) throws Exception {
         Order order = new Order();
 
         int orderId = resultSet.getInt("order_id");
@@ -280,28 +394,19 @@ public class OrderDAOImpl implements OrderDAO {
         order.setDeliveryPincode(resultSet.getString("pincode"));
         order.setDeliveryCountry(resultSet.getString("country"));
 
-        // Fetch items associated with this order
-        order.setOrderItems(getOrderItemsForOrder(orderId));
+        order.setOrderItems(getOrderItemsForOrder(connection, orderId));
 
         return order;
     }
 
-    private List<com.fashionproject.model.OrderItem> getOrderItemsForOrder(int orderId) {
-        List<com.fashionproject.model.OrderItem> items = new ArrayList<>();
-        
-        // Explicitly fetching product_id so that individual product links work correctly
-        String sql = "SELECT oi.*, p.product_id AS product_id, p.product_name AS product_name, p.image_url AS image_url " +
-                     "FROM order_items oi " +
-                     "LEFT JOIN product_variants v ON oi.variant_id = v.variant_id " +
-                     "LEFT JOIN products p ON v.product_id = p.product_id " +
-                     "WHERE oi.order_id = ?";
+    private List<OrderItem> getOrderItemsForOrder(Connection connection, int orderId) throws SQLException {
+        List<OrderItem> items = new ArrayList<>();
 
-        try (Connection connection = DBConnection.getConnection();
-             PreparedStatement ps = connection.prepareStatement(sql)) {
+        try (PreparedStatement ps = connection.prepareStatement(GET_ORDER_ITEMS_SQL)) {
             ps.setInt(1, orderId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    com.fashionproject.model.OrderItem item = new com.fashionproject.model.OrderItem();
+                    OrderItem item = new OrderItem();
                     item.setOrderItemId(rs.getInt("order_item_id"));
                     item.setOrderId(rs.getInt("order_id"));
                     item.setVariantId(rs.getInt("variant_id"));
@@ -313,9 +418,32 @@ public class OrderDAOImpl implements OrderDAO {
                     items.add(item);
                 }
             }
-        } catch (Exception e) {
-            e.printStackTrace();
         }
         return items;
+    }
+
+    private void rollbackQuietly(Connection connection) {
+        if (connection != null) {
+            try {
+                connection.rollback();
+            } catch (SQLException ex) {
+                ex.printStackTrace();
+            }
+        }
+    }
+
+    private void resetAndCloseQuietly(Connection connection) {
+        if (connection != null) {
+            try {
+                connection.setAutoCommit(true);
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+            try {
+                connection.close();
+            } catch (SQLException e) {
+                e.printStackTrace();
+            }
+        }
     }
 }

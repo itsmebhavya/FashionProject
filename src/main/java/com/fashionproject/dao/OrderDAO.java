@@ -20,5 +20,7 @@ public interface OrderDAO {
 
     boolean updateOrderStatus(int orderId, String orderStatus);
 
+    boolean cancelOrder(int orderId, int userId);
+
     boolean deleteOrder(int orderId);
 }

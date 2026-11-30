@@ -20,7 +20,13 @@ public interface ProductDAO {
     List<ProductVariant> getVariantsByProductId(int productId);
     List<Product> getFilteredProducts(String keyword, Integer categoryId, 
                                        BigDecimal minPrice, BigDecimal maxPrice, String sortBy);
-    
-    // Added for accurate COUNT(*) database queries
+
+    // Pagination support
     int getTotalProductsCount();
+    int getFilteredProductsCount(String keyword, Integer categoryId, 
+                                 BigDecimal minPrice, BigDecimal maxPrice);
+    List<Product> getProductsPaginated(int offset, int limit);
+    List<Product> getFilteredProductsPaginated(String keyword, Integer categoryId, 
+                                               BigDecimal minPrice, BigDecimal maxPrice, 
+                                               String sortBy, int offset, int limit);
 }

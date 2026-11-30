@@ -47,9 +47,12 @@ public class ProductDAOImpl implements ProductDAO {
 
     private static final String GET_PRODUCTS_SORTED_BY_PRICE_ASC_SQL = 
         "SELECT * FROM products ORDER BY price ASC, product_id ASC";
-        
+
     private static final String COUNT_PRODUCTS_SQL = 
         "SELECT COUNT(*) FROM products";
+
+    private static final String GET_PRODUCTS_PAGINATED_SQL = 
+        "SELECT * FROM products WHERE is_active = TRUE ORDER BY product_id ASC LIMIT ? OFFSET ?";
 
     private List<Product> deduplicateProducts(List<Product> rawProducts) {
         if (rawProducts == null) {
@@ -62,6 +65,51 @@ public class ProductDAOImpl implements ProductDAO {
             }
         }
         return new ArrayList<>(uniqueMap.values());
+    }
+
+    private void appendFilterConditions(StringBuilder sql, List<Object> params,
+                                        String keyword, Integer categoryId,
+                                        BigDecimal minPrice, BigDecimal maxPrice) {
+        if (keyword != null && !keyword.trim().isEmpty()) {
+            sql.append("AND (product_name LIKE ? OR brand LIKE ? OR description LIKE ?) ");
+            String searchPattern = "%" + keyword.trim() + "%";
+            params.add(searchPattern);
+            params.add(searchPattern);
+            params.add(searchPattern);
+        }
+
+        if (categoryId != null) {
+            sql.append("AND category_id = ? ");
+            params.add(categoryId);
+        }
+
+        if (minPrice != null) {
+            sql.append("AND price >= ? ");
+            params.add(minPrice);
+        }
+
+        if (maxPrice != null) {
+            sql.append("AND price <= ? ");
+            params.add(maxPrice);
+        }
+    }
+
+    private String getOrderByClause(String sortBy) {
+        if (sortBy != null && !sortBy.isEmpty()) {
+            switch (sortBy) {
+                case "price_asc":
+                    return "ORDER BY price ASC, product_id ASC ";
+                case "price_desc":
+                    return "ORDER BY price DESC, product_id ASC ";
+                case "name_asc":
+                    return "ORDER BY product_name ASC, product_id ASC ";
+                case "newest":
+                    return "ORDER BY product_id DESC ";
+                default:
+                    return "ORDER BY product_id ASC ";
+            }
+        }
+        return "ORDER BY product_id ASC ";
     }
 
     @Override
@@ -272,9 +320,9 @@ public class ProductDAOImpl implements ProductDAO {
                 while (rs.next()) {
                     String size = rs.getString("size");
                     String normalizedSize = (size != null) ? size.trim() : "";
-                    
+
                     if (!normalizedSize.isEmpty() && uniqueSizes.contains(normalizedSize)) {
-                        continue; 
+                        continue;
                     }
                     if (!normalizedSize.isEmpty()) {
                         uniqueSizes.add(normalizedSize);
@@ -282,8 +330,8 @@ public class ProductDAOImpl implements ProductDAO {
 
                     ProductVariant variant = new ProductVariant();
                     variant.setVariantId(rs.getInt("variant_id"));
-                    variant.setProductId(rs.getInt("product_id")); 
-                    variant.setSize(normalizedSize); 
+                    variant.setProductId(rs.getInt("product_id"));
+                    variant.setSize(normalizedSize);
                     variant.setStockQuantity(rs.getInt("stock_quantity"));
                     variants.add(variant);
                 }
@@ -301,50 +349,8 @@ public class ProductDAOImpl implements ProductDAO {
         StringBuilder sql = new StringBuilder("SELECT * FROM products WHERE is_active = TRUE ");
         List<Object> params = new ArrayList<>();
 
-        if (keyword != null && !keyword.trim().isEmpty()) {
-            sql.append("AND (product_name LIKE ? OR brand LIKE ? OR description LIKE ?) ");
-            String searchPattern = "%" + keyword.trim() + "%";
-            params.add(searchPattern);
-            params.add(searchPattern);
-            params.add(searchPattern);
-        }
-
-        if (categoryId != null) {
-            sql.append("AND category_id = ? ");
-            params.add(categoryId);
-        }
-
-        if (minPrice != null) {
-            sql.append("AND price >= ? ");
-            params.add(minPrice);
-        }
-
-        if (maxPrice != null) {
-            sql.append("AND price <= ? ");
-            params.add(maxPrice);
-        }
-
-        if (sortBy != null && !sortBy.isEmpty()) {
-            switch (sortBy) {
-                case "price_asc":
-                    sql.append("ORDER BY price ASC, product_id ASC ");
-                    break;
-                case "price_desc":
-                    sql.append("ORDER BY price DESC, product_id ASC ");
-                    break;
-                case "name_asc":
-                    sql.append("ORDER BY product_name ASC, product_id ASC ");
-                    break;
-                case "newest":
-                    sql.append("ORDER BY product_id DESC ");
-                    break;
-                default:
-                    sql.append("ORDER BY product_id ASC ");
-                    break;
-            }
-        } else {
-            sql.append("ORDER BY product_id ASC ");
-        }
+        appendFilterConditions(sql, params, keyword, categoryId, minPrice, maxPrice);
+        sql.append(getOrderByClause(sortBy));
 
         try (Connection connection = DBConnection.getConnection();
              PreparedStatement preparedStatement = connection.prepareStatement(sql.toString())) {
@@ -380,6 +386,89 @@ public class ProductDAOImpl implements ProductDAO {
         return count;
     }
 
+    @Override
+    public int getFilteredProductsCount(String keyword, Integer categoryId, 
+                                        BigDecimal minPrice, BigDecimal maxPrice) {
+        int count = 0;
+        StringBuilder sql = new StringBuilder("SELECT COUNT(*) FROM products WHERE is_active = TRUE ");
+        List<Object> params = new ArrayList<>();
+
+        appendFilterConditions(sql, params, keyword, categoryId, minPrice, maxPrice);
+
+        try (Connection connection = DBConnection.getConnection();
+             PreparedStatement preparedStatement = connection.prepareStatement(sql.toString())) {
+
+            for (int i = 0; i < params.size(); i++) {
+                preparedStatement.setObject(i + 1, params.get(i));
+            }
+
+            try (ResultSet resultSet = preparedStatement.executeQuery()) {
+                if (resultSet.next()) {
+                    count = resultSet.getInt(1);
+                }
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return count;
+    }
+
+    @Override
+    public List<Product> getProductsPaginated(int offset, int limit) {
+        List<Product> products = new ArrayList<>();
+        try (Connection connection = DBConnection.getConnection();
+             PreparedStatement preparedStatement = connection.prepareStatement(GET_PRODUCTS_PAGINATED_SQL)) {
+
+            preparedStatement.setInt(1, Math.max(1, limit));
+            preparedStatement.setInt(2, Math.max(0, offset));
+
+            try (ResultSet resultSet = preparedStatement.executeQuery()) {
+                while (resultSet.next()) {
+                    products.add(mapResultSetToProduct(resultSet));
+                }
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return deduplicateProducts(products);
+    }
+
+    @Override
+    public List<Product> getFilteredProductsPaginated(String keyword, Integer categoryId, 
+                                                      BigDecimal minPrice, BigDecimal maxPrice, 
+                                                      String sortBy, int offset, int limit) {
+        List<Product> products = new ArrayList<>();
+        StringBuilder sql = new StringBuilder("SELECT * FROM products WHERE is_active = TRUE ");
+        List<Object> params = new ArrayList<>();
+
+        appendFilterConditions(sql, params, keyword, categoryId, minPrice, maxPrice);
+        sql.append(getOrderByClause(sortBy));
+        sql.append("LIMIT ? OFFSET ?");
+
+        try (Connection connection = DBConnection.getConnection();
+             PreparedStatement preparedStatement = connection.prepareStatement(sql.toString())) {
+
+            int paramIndex = 1;
+            for (Object param : params) {
+                preparedStatement.setObject(paramIndex++, param);
+            }
+            preparedStatement.setInt(paramIndex++, Math.max(1, limit));
+            preparedStatement.setInt(paramIndex, Math.max(0, offset));
+
+            try (ResultSet resultSet = preparedStatement.executeQuery()) {
+                while (resultSet.next()) {
+                    products.add(mapResultSetToProduct(resultSet));
+                }
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return deduplicateProducts(products);
+    }
+
     private Product mapResultSetToProduct(ResultSet resultSet) throws Exception {
         Product product = new Product();
         product.setProductId(resultSet.getInt("product_id"));
@@ -391,7 +480,7 @@ public class ProductDAOImpl implements ProductDAO {
         product.setColor(resultSet.getString("color"));
         product.setImageUrl(resultSet.getString("image_url"));
         product.setActive(resultSet.getBoolean("is_active"));
-        
+
         try {
             product.setCreatedAt(resultSet.getTimestamp("created_at"));
         } catch (Exception ignored) {

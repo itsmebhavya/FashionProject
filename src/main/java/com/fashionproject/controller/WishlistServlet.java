@@ -21,13 +21,9 @@ import com.fashionproject.util.DBConnection;
 public class WishlistServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
 
+    @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-        HttpSession session = request.getSession(false);
-        User user = (session != null) ? (User) session.getAttribute("loggedInUser") : null;
-        if (user == null) {
-            user = (session != null) ? (User) session.getAttribute("user") : null;
-        }
-
+        User user = getLoggedInUser(request);
         if (user == null) {
             response.sendRedirect(request.getContextPath() + "/login");
             return;
@@ -45,10 +41,13 @@ public class WishlistServlet extends HttpServlet {
         }
 
         List<WishlistItem> wishlistItems = new ArrayList<>();
-        
-        String fullSql = "SELECT w.wishlist_id, w.variant_id, p.product_name AS product_name, p.image_url, pv.size, p.price " +
-                         "FROM wishlist w JOIN product_variants pv ON w.variant_id = pv.variant_id " +
-                         "JOIN products p ON pv.product_id = p.product_id WHERE w.user_id = ?";
+
+        String fullSql = "SELECT w.wishlist_id, w.variant_id, p.product_name, p.image_url, pv.size, p.price " +
+                         "FROM wishlist w " +
+                         "JOIN product_variants pv ON w.variant_id = pv.variant_id " +
+                         "JOIN products p ON pv.product_id = p.product_id " +
+                         "WHERE w.user_id = ? " +
+                         "ORDER BY w.wishlist_id DESC";
 
         try (Connection conn = DBConnection.getConnection();
              PreparedStatement pstmt = conn.prepareStatement(fullSql)) {
@@ -73,8 +72,42 @@ public class WishlistServlet extends HttpServlet {
         request.getRequestDispatcher("/WEB-INF/views/wishlist.jsp").forward(request, response);
     }
 
+    @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+        User user = getLoggedInUser(request);
+        if (user == null) {
+            response.sendRedirect(request.getContextPath() + "/login");
+            return;
+        }
+
+        String action = request.getParameter("action");
+        if ("remove".equals(action)) {
+            removeItem(request, user.getUserId());
+            response.sendRedirect(request.getContextPath() + "/wishlist");
+            return;
+        } else if ("add".equals(action)) {
+            addItem(request, user.getUserId());
+            response.sendRedirect(request.getContextPath() + "/wishlist");
+            return;
+        } else if ("moveToCart".equals(action)) {
+            moveItemToCart(request, user.getUserId());
+            response.sendRedirect(request.getContextPath() + "/cart");
+            return;
+        }
+
         doGet(request, response);
+    }
+
+    private User getLoggedInUser(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        if (session == null) {
+            return null;
+        }
+        User user = (User) session.getAttribute("loggedInUser");
+        if (user == null) {
+            user = (User) session.getAttribute("user");
+        }
+        return user;
     }
 
     private void addItem(HttpServletRequest request, int userId) {
@@ -82,7 +115,7 @@ public class WishlistServlet extends HttpServlet {
             int variantId = Integer.parseInt(request.getParameter("variantId"));
             String checkSql = "SELECT wishlist_id FROM wishlist WHERE user_id = ? AND variant_id = ?";
             String insertSql = "INSERT INTO wishlist (user_id, variant_id) VALUES (?, ?)";
-            
+
             try (Connection conn = DBConnection.getConnection()) {
                 try (PreparedStatement checkStmt = conn.prepareStatement(checkSql)) {
                     checkStmt.setInt(1, userId);
@@ -112,6 +145,92 @@ public class WishlistServlet extends HttpServlet {
                 pstmt.setInt(1, wishlistId);
                 pstmt.setInt(2, userId);
                 pstmt.executeUpdate();
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void moveItemToCart(HttpServletRequest request, int userId) {
+        try {
+            int variantId = Integer.parseInt(request.getParameter("variantId"));
+            String wishlistIdStr = request.getParameter("wishlistId");
+
+            String getCartSql = "SELECT cart_id FROM cart WHERE user_id = ?";
+            String createCartSql = "INSERT INTO cart (user_id) VALUES (?)";
+            String getItemSql = "SELECT cart_item_id, quantity FROM cart_items WHERE cart_id = ? AND variant_id = ?";
+            String updateItemSql = "UPDATE cart_items SET quantity = ? WHERE cart_item_id = ?";
+            String insertItemSql = "INSERT INTO cart_items (cart_id, variant_id, quantity) VALUES (?, ?, 1)";
+            String deleteWishlistSql = (wishlistIdStr != null && !wishlistIdStr.trim().isEmpty())
+                    ? "DELETE FROM wishlist WHERE wishlist_id = ? AND user_id = ?"
+                    : "DELETE FROM wishlist WHERE user_id = ? AND variant_id = ?";
+
+            try (Connection conn = DBConnection.getConnection()) {
+                conn.setAutoCommit(false);
+
+                int cartId = -1;
+                try (PreparedStatement ps = conn.prepareStatement(getCartSql)) {
+                    ps.setInt(1, userId);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (rs.next()) {
+                            cartId = rs.getInt("cart_id");
+                        }
+                    }
+                }
+
+                if (cartId == -1) {
+                    try (PreparedStatement ps = conn.prepareStatement(createCartSql, PreparedStatement.RETURN_GENERATED_KEYS)) {
+                        ps.setInt(1, userId);
+                        ps.executeUpdate();
+                        try (ResultSet keys = ps.getGeneratedKeys()) {
+                            if (keys.next()) {
+                                cartId = keys.getInt(1);
+                            }
+                        }
+                    }
+                }
+
+                if (cartId != -1) {
+                    int existingId = -1;
+                    int existingQty = 0;
+                    try (PreparedStatement ps = conn.prepareStatement(getItemSql)) {
+                        ps.setInt(1, cartId);
+                        ps.setInt(2, variantId);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            if (rs.next()) {
+                                existingId = rs.getInt("cart_item_id");
+                                existingQty = rs.getInt("quantity");
+                            }
+                        }
+                    }
+
+                    if (existingId != -1) {
+                        try (PreparedStatement ps = conn.prepareStatement(updateItemSql)) {
+                            ps.setInt(1, existingQty + 1);
+                            ps.setInt(2, existingId);
+                            ps.executeUpdate();
+                        }
+                    } else {
+                        try (PreparedStatement ps = conn.prepareStatement(insertItemSql)) {
+                            ps.setInt(1, cartId);
+                            ps.setInt(2, variantId);
+                            ps.executeUpdate();
+                        }
+                    }
+
+                    try (PreparedStatement ps = conn.prepareStatement(deleteWishlistSql)) {
+                        if (wishlistIdStr != null && !wishlistIdStr.trim().isEmpty()) {
+                            ps.setInt(1, Integer.parseInt(wishlistIdStr));
+                            ps.setInt(2, userId);
+                        } else {
+                            ps.setInt(1, userId);
+                            ps.setInt(2, variantId);
+                        }
+                        ps.executeUpdate();
+                    }
+                }
+
+                conn.commit();
             }
         } catch (Exception e) {
             e.printStackTrace();

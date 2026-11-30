@@ -11,12 +11,11 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/style.css">
     <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/cart.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
+
     <!-- Ultra-Clean Bright Boutique Background Styling -->
     <style>
         html, body.cart-body, body {
-            /* Bright, subtle boutique background image with light white overlay */
-            background: linear-gradient(rgba(252, 251, 250, 0.92), rgba(252, 251, 250, 0.94)), 
+            background: linear-gradient(rgba(252, 251, 250, 0.92), rgba(252, 251, 250, 0.94)),
                         url('https://images.unsplash.com/photo-1441986300917-64674bd600d8?q=80&w=1920&auto=format&fit=crop') center/cover no-repeat fixed !important;
             color: #1a1a1a !important;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -37,6 +36,11 @@
             margin-bottom: 30px;
             border-bottom: 2px solid #ede8df;
             padding-bottom: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            gap: 12px;
         }
 
         .cart-header-section h2 {
@@ -54,7 +58,28 @@
             margin: 0;
         }
 
-        /* Clean White Shipping Banner */
+        .select-all-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #333333;
+            cursor: pointer;
+            background: #ffffff;
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: 1px solid #e8e2d5;
+        }
+
+        .item-checkbox, #selectAllItems {
+            width: 18px;
+            height: 18px;
+            accent-color: #e05638;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
         .shipping-banner {
             background: #ffffff !important;
             border: 1px solid #e8e2d5;
@@ -83,14 +108,13 @@
             gap: 20px;
         }
 
-        /* Crisp Solid White Product Card */
         .cart-item-card {
             background: #ffffff !important;
             border: 1px solid #e8e2d5 !important;
             border-radius: 16px;
             padding: 24px;
             display: flex;
-            gap: 24px;
+            gap: 20px;
             align-items: center;
             box-shadow: 0 6px 20px rgba(0, 0, 0, 0.03);
             transition: all 0.25s ease;
@@ -221,7 +245,6 @@
             color: #1a1a1a;
         }
 
-        /* Solid White Summary Card */
         .cart-summary-card {
             background: #ffffff !important;
             border: 1px solid #e8e2d5 !important;
@@ -306,6 +329,9 @@
 
         .btn-checkout {
             display: block;
+            width: 100%;
+            border: none;
+            cursor: pointer;
             background: #e05638;
             color: #ffffff;
             text-align: center;
@@ -359,14 +385,20 @@
 </head>
 <body class="cart-body">
 
-    <!-- Navbar Include -->
     <jsp:include page="navbar.jsp" />
 
     <div class="cart-container">
-        <!-- Page Header -->
         <div class="cart-header-section">
-            <h2>Your Shopping Bag</h2>
-            <p>Curated style, ready for secure checkout.</p>
+            <div>
+                <h2>Your Shopping Bag</h2>
+                <p>Select the items you want to order now or keep them for later.</p>
+            </div>
+            <c:if test="${not empty cartItems}">
+                <label class="select-all-label" for="selectAllItems">
+                    <input type="checkbox" id="selectAllItems" checked onchange="toggleAllItems(this.checked)">
+                    <span>Select All (<span id="selected-count">0</span>)</span>
+                </label>
+            </c:if>
         </div>
 
         <c:if test="${empty cartItems}">
@@ -381,110 +413,174 @@
         </c:if>
 
         <c:if test="${not empty cartItems}">
-            <!-- Free Shipping Progress Tracker -->
             <div class="shipping-banner">
                 <i class="fa-solid fa-truck-fast" style="font-size: 1.2rem; color: #e05638;"></i>
                 <span>You've unlocked <strong>Free Express Shipping</strong> on this order!</span>
             </div>
 
-            <div class="cart-grid">
-                <!-- Left: Items Container -->
-                <div class="cart-items-list">
-                    <c:forEach var="item" items="${cartItems}">
-                        <div class="cart-item-card">
-                            <div class="item-img-wrapper">
-                                <img src="${pageContext.request.contextPath}/${item.imageUrl}" alt="${item.productName}" onerror="this.src='${pageContext.request.contextPath}/images/default-product.jpg'">
-                            </div>
-                            <div class="item-details">
-                                <h3 class="item-title">${item.productName}</h3>
-                                <div class="item-meta">
-                                    <span class="badge-size">Size: <strong>${item.size}</strong></span>
-                                    <span class="item-unit-price">Unit: ₹<fmt:formatNumber value="${item.price}" pattern="#,##0.00"/></span>
+            <form id="checkoutSelectionForm" action="${pageContext.request.contextPath}/checkout" method="get" onsubmit="return validateSelection()">
+                <div class="cart-grid">
+                    <!-- Left: Items Container -->
+                    <div class="cart-items-list">
+                        <c:forEach var="item" items="${cartItems}">
+                            <div class="cart-item-card" data-cart-item-id="${item.cartItemId}" data-unit-price="${item.price}">
+                                <input type="checkbox"
+                                       class="item-checkbox"
+                                       name="selectedCartItemIds"
+                                       value="${item.cartItemId}"
+                                       checked
+                                       onchange="recalculateSelectedTotal()">
+
+                                <div class="item-img-wrapper">
+                                    <img src="${pageContext.request.contextPath}/${item.imageUrl}" alt="${item.productName}" onerror="this.src='${pageContext.request.contextPath}/images/default-product.jpg'">
                                 </div>
-                                
-                                <div class="quantity-control">
-                                    <label for="qty-${item.cartItemId}" style="color: #666666; font-size: 0.9rem;">Qty:</label>
-                                    <input type="number" id="qty-${item.cartItemId}" name="quantity" value="${item.quantity}" min="1" max="10" class="qty-input"
-                                           onchange="updateQuantity(${item.cartItemId}, this.value)">
+
+                                <div class="item-details">
+                                    <h3 class="item-title">${item.productName}</h3>
+                                    <div class="item-meta">
+                                        <span class="badge-size">Size: <strong>${item.size}</strong></span>
+                                        <span class="item-unit-price">Unit: ₹<fmt:formatNumber value="${item.price}" pattern="#,##0.00"/></span>
+                                    </div>
+
+                                    <div class="quantity-control">
+                                        <label for="qty-${item.cartItemId}" style="color: #666666; font-size: 0.9rem;">Qty:</label>
+                                        <input type="number" id="qty-${item.cartItemId}" name="quantity" value="${item.quantity}" min="1" max="10" class="qty-input"
+                                               onchange="updateQuantity(${item.cartItemId}, this.value)">
+                                    </div>
                                 </div>
-                            </div>
-                            <div class="item-price-action">
-                                <span class="item-subtotal" id="subtotal-${item.cartItemId}">₹<fmt:formatNumber value="${item.price * item.quantity}" pattern="#,##0.00"/></span>
-                                
-                                <!-- Working Remove Form passing cartItemId -->
-                                <form action="${pageContext.request.contextPath}/cart" method="get" style="margin: 0; display: inline;">
-                                    <input type="hidden" name="action" value="remove">
-                                    <input type="hidden" name="cartItemId" value="${item.cartItemId}">
-                                    <button type="submit" class="btn-remove" title="Remove item">
+
+                                <div class="item-price-action">
+                                    <span class="item-subtotal" id="subtotal-${item.cartItemId}">₹<fmt:formatNumber value="${item.price * item.quantity}" pattern="#,##0.00"/></span>
+
+                                    <button type="button" class="btn-remove" title="Remove item" onclick="removeSingleItem(${item.cartItemId})">
                                         <i class="fa-solid fa-trash-can"></i> Remove
                                     </button>
-                                </form>
+                                </div>
                             </div>
+                        </c:forEach>
+
+                        <div class="cart-footer-actions">
+                            <button type="button" class="btn-clear-cart" onclick="clearEntireBag()">
+                                <i class="fa-solid fa-trash"></i> Clear Entire Bag
+                            </button>
                         </div>
-                    </c:forEach>
+                    </div>
 
-                    <div class="cart-footer-actions">
-                        <form action="${pageContext.request.contextPath}/cart" method="get">
-                            <input type="hidden" name="action" value="clear">
-                            <button type="submit" class="btn-clear-cart"><i class="fa-solid fa-trash"></i> Clear Entire Bag</button>
-                        </form>
+                    <!-- Right: Order Summary Sticky Card -->
+                    <div class="cart-summary-card">
+                        <h3>Order Summary</h3>
+
+                        <div class="promo-box">
+                            <input type="text" placeholder="Promo code" class="promo-input">
+                            <button type="button" class="btn-apply">Apply</button>
+                        </div>
+
+                        <div class="summary-row">
+                            <span>Selected Subtotal</span>
+                            <span id="bag-subtotal-display">₹<fmt:formatNumber value="${cartTotal}" pattern="#,##0.00"/></span>
+                        </div>
+                        <div class="summary-row">
+                            <span>Shipping</span>
+                            <span class="free-badge">FREE</span>
+                        </div>
+                        <div class="summary-row total-row">
+                            <span>Total Amount</span>
+                            <span id="cart-grand-total">₹<fmt:formatNumber value="${cartTotal}" pattern="#,##0.00"/></span>
+                        </div>
+
+                        <button type="submit" class="btn-checkout">
+                            Proceed to Secure Checkout <i class="fa-solid fa-arrow-right" style="margin-left: 6px;"></i>
+                        </button>
+
+                        <div class="secure-checkout-note">
+                            <i class="fa-solid fa-shield-halved" style="color: #e05638;"></i> Safe &amp; Secure SSL Encrypted Checkout
+                        </div>
+
+                        <div class="continue-shopping-link">
+                            <a href="${pageContext.request.contextPath}/products"><i class="fa-solid fa-arrow-left"></i> Continue Shopping</a>
+                        </div>
                     </div>
                 </div>
-
-                <!-- Right: Order Summary Sticky Card -->
-                <div class="cart-summary-card">
-                    <h3>Order Summary</h3>
-                    
-                    <div class="promo-box">
-                        <input type="text" placeholder="Promo code" class="promo-input">
-                        <button type="button" class="btn-apply">Apply</button>
-                    </div>
-
-                    <div class="summary-row">
-                        <span>Bag Subtotal</span>
-                        <span>₹<fmt:formatNumber value="${cartTotal}" pattern="#,##0.00"/></span>
-                    </div>
-                    <div class="summary-row">
-                        <span>Shipping</span>
-                        <span class="free-badge">FREE</span>
-                    </div>
-                    <div class="summary-row total-row">
-                        <span>Total Amount</span>
-                        <span id="cart-grand-total">₹<fmt:formatNumber value="${cartTotal}" pattern="#,##0.00"/></span>
-                    </div>
-
-                    <a href="${pageContext.request.contextPath}/checkout" class="btn-checkout">
-                        Proceed to Secure Checkout <i class="fa-solid fa-arrow-right" style="margin-left: 6px;"></i>
-                    </a>
-
-                    <div class="secure-checkout-note">
-                        <i class="fa-solid fa-shield-halved" style="color: #e05638;"></i> Safe &amp; Secure SSL Encrypted Checkout
-                    </div>
-                    
-                    <div class="continue-shopping-link">
-                        <a href="${pageContext.request.contextPath}/products"><i class="fa-solid fa-arrow-left"></i> Continue Shopping</a>
-                    </div>
-                </div>
-            </div>
+            </form>
         </c:if>
     </div>
 
-    <!-- AJAX Quantity Update Script -->
     <script>
+    function formatINR(amount) {
+        return Number(amount).toLocaleString("en-IN", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+
+    function recalculateSelectedTotal() {
+        const cards = document.querySelectorAll(".cart-item-card");
+        let total = 0;
+        let selectedCount = 0;
+
+        cards.forEach(card => {
+            const checkbox = card.querySelector(".item-checkbox");
+            const qtyInput = card.querySelector(".qty-input");
+            const unitPrice = parseFloat(card.getAttribute("data-unit-price")) || 0;
+            const qty = parseInt(qtyInput.value, 10) || 1;
+            const subtotal = unitPrice * qty;
+
+            if (checkbox && checkbox.checked) {
+                total += subtotal;
+                selectedCount++;
+            }
+        });
+
+        const formatted = "₹" + formatINR(total);
+        const subtotalEl = document.getElementById("bag-subtotal-display");
+        const grandTotalEl = document.getElementById("cart-grand-total");
+        const countEl = document.getElementById("selected-count");
+        const selectAllEl = document.getElementById("selectAllItems");
+
+        if (subtotalEl) subtotalEl.innerText = formatted;
+        if (grandTotalEl) grandTotalEl.innerText = formatted;
+        if (countEl) countEl.innerText = selectedCount;
+        if (selectAllEl) selectAllEl.checked = (cards.length > 0 && selectedCount === cards.length);
+    }
+
+    function toggleAllItems(checked) {
+        document.querySelectorAll(".item-checkbox").forEach(cb => {
+            cb.checked = checked;
+        });
+        recalculateSelectedTotal();
+    }
+
+    function validateSelection() {
+        const checkedItems = document.querySelectorAll(".item-checkbox:checked");
+        if (checkedItems.length === 0) {
+            alert("Please select at least one product to proceed to checkout.");
+            return false;
+        }
+        return true;
+    }
+
+    function removeSingleItem(cartItemId) {
+        window.location.href = "${pageContext.request.contextPath}/cart?action=remove&cartItemId=" + encodeURIComponent(cartItemId);
+    }
+
+    function clearEntireBag() {
+        window.location.href = "${pageContext.request.contextPath}/cart?action=clear";
+    }
+
     function updateQuantity(cartItemId, quantity) {
         if (quantity < 1) return;
 
         const xhr = new XMLHttpRequest();
         xhr.open("POST", "${pageContext.request.contextPath}/cart", true);
         xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
-        
+
         xhr.onreadystatechange = function () {
             if (xhr.readyState === 4 && xhr.status === 200) {
                 try {
                     const response = JSON.parse(xhr.responseText);
                     if (response.success) {
                         document.getElementById("subtotal-" + cartItemId).innerText = "₹" + response.itemSubtotal;
-                        document.getElementById("cart-grand-total").innerText = "₹" + response.cartTotal;
+                        recalculateSelectedTotal();
                     } else {
                         alert("Failed to update cart quantity.");
                     }
@@ -496,6 +592,8 @@
 
         xhr.send("action=update&ajax=true&cartItemId=" + encodeURIComponent(cartItemId) + "&quantity=" + encodeURIComponent(quantity));
     }
+
+    document.addEventListener("DOMContentLoaded", recalculateSelectedTotal);
     </script>
 </body>
 </html>
