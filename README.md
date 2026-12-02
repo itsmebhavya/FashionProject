@@ -18,7 +18,7 @@ The project is hosted in a **GitHub repository** and runs locally using **Apache
 
 📸 Project Screenshots
 
- 🛍️ Customer Interface
+🛍️ Customer Interface
 
 | Login Page | Home Page | Product Catalog |
 |:---:|:---:|:---:|
@@ -81,7 +81,7 @@ This project follows the **Model-View-Controller (MVC)** architecture to separat
 | Data Access | Performs database operations | JDBC, DAO |
 | Database | Stores application data | MySQL |
 
- Request Flow
+Request Flow
 
 ```text
         User / Browser
