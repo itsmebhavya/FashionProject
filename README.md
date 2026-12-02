@@ -8,41 +8,44 @@ The project is hosted in a **GitHub repository** and runs locally using **Apache
 
 ---
 
- 🆕 Recently Updated
+🆕 Recently Updated
 
 - **Customer Order Cancellation & Stock Restoration:** Customers can cancel eligible orders directly from **My Order History**, automatically restoring product stock and updating order status.
 - **Customer Reviews & Ratings:** Customers can rate products (1 to 5 stars), submit written reviews on product detail pages, and view average ratings and customer feedback.
 - **Product Catalog Filtering & Wishlist:** Enhanced browsing with search keywords, category filters, price range filters, sorting, and wishlist actions (`Move to Cart` and `Remove`).
 
 ---
-
  📸 Project Screenshots
 
- 🛍️ Customer Interface
+🛍️ Customer Interface
 
 | Login Page | Home Page | Product Catalog |
 |:---:|:---:|:---:|
-| ![Login](./01-login-page.jpg) | ![Home](./02-home-hero.jpg) | ![Catalog](./03-product-catalog.jpg) |
+| ![Login](./login-page.png) | ![Home](./home-hero.png) | ![Catalog](./product-catalog.png) |
 
 | Categories | Product Details | Shopping Bag |
 |:---:|:---:|:---:|
-| ![Categories](./09-shop-by-categories.jpg) | ![Product Details](./10-product-details.jpg) | ![Shopping Bag](./05-shopping-bag.jpg) |
+| ![Categories](./shop-by-categories.png) | ![Product Details](./product-details.png) | ![Shopping Bag](./shopping-bag.png) |
 
- 📦 Orders and Notifications
+| Customer Reviews & Ratings |
+|:---:|
+| ![Customer Reviews](./product-reviews.png) |
 
-| Order Confirmation | Order History | Email Notification |
+📦 Orders and Notifications
+
+| Order Confirmation | My Order History | Email Notification |
 |:---:|:---:|:---:|
-| ![Confirmation](./06-order-confirmation.png) | ![Order History](./04-order-history.jpg) | ![Email](./07-email-notification.jpg) |
+| ![Confirmation](./order-confirmation.png) | ![My Order History](./my-orders.png) | ![Email](./email-notification.png) |
 
 🛡️ Admin Dashboard
 
-![Admin Dashboard](./08-admin-dashboard.png)
+![Admin Dashboard](./admin-dashboard.png)
 
 ---
 
 ✨ Key Features
 
- 🛍️ Customer Side
+🛍️ Customer Side
 
 - **Registration and Login:** Session-based authentication for registered customers.
 - **Product Catalog:** Browse products with search, category filters, price range filters, and sorting.
@@ -77,7 +80,7 @@ This project follows the **Model-View-Controller (MVC)** architecture to separat
 | Data Access | Performs database operations | JDBC, DAO |
 | Database | Stores application data | MySQL |
 
-Request Flow
+ Request Flow
 
 ```text
         User / Browser
