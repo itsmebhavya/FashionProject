@@ -15,9 +15,10 @@ The project is hosted in a **GitHub repository** and runs locally using **Apache
 - **Product Catalog Filtering & Wishlist:** Enhanced browsing with search keywords, category filters, price range filters, sorting, and wishlist actions (`Move to Cart` and `Remove`).
 
 ---
- 📸 Project Screenshots
 
-🛍️ Customer Interface
+📸 Project Screenshots
+
+ 🛍️ Customer Interface
 
 | Login Page | Home Page | Product Catalog |
 |:---:|:---:|:---:|
